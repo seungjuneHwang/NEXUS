@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | AI Art Portfolio</title>
+    <style>
+        /* --- 1. 기본 설정 및 변수 --- */
+        :root {
+            --bg-color: #050505;
+            --text-color: #ffffff;
+            --accent-cyan: #00f3ff;
+            --accent-purple: #bc13fe;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- 2. 커스텀 커서 (PC 전용) --- */
+        #cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--accent-cyan);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+            mix-blend-mode: difference;
+        }
+        #cursor.active {
+            width: 50px;
+            height: 50px;
+            background-color: rgba(0, 243, 255, 0.2);
+            border-color: var(--accent-purple);
+        }
+
+        /* --- 3. 배경 애니메이션 (Canvas) --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* --- 4. 레이아웃 공통 --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 80px 0;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1s ease-out;
+        }
+
+        section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        h2 {
+            font-size: 3rem;
+            margin-bottom: 50px;
+            text-align: center;
+            font-family: var(--font-mono);
+            background: linear-gradient(90deg, var(--accent-cyan), var(--text-color), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+            text-transform: uppercase;
+        }
+
+        /* --- 5. Hero Section --- */
+        .hero h1 {
+            font-size: 6rem;
+            font-weight: 900;
+            font-family: var(--font-mono);
+            position: relative;
+            color: var(--text-color);
+            line-height: 1.1;
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            text-align: center;
+        }
+
+        /* --- 6. Gallery Grid --- */
+        .gallery-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 40px;
+                width: 100%;
+            }
+
+        .card {
+                background: var(--card-bg);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 15px;
+                padding: 20px;
+                backdrop-filter: blur(10px);
+                transform-style: preserve-3d;
+                transition: transform 0.1s;
+            }
+
+        .card-img {
+            width: 100%;
+            /* ⬇️⬇️⬇️ 512 x 768 (2:3 비율)로 변경되었습니다 ⬇️⬇️⬇️ */
+            aspect-ratio: 2 / 3; 
+            /* height: 250px; <-- 기존 고정 높이 제거 */
+            /* ⬆️⬆️⬆️ 512 x 768 (2:3 비율)로 변경되었습니다 ⬆️⬆️⬆️ */
+            
+            background: #1a1a1a;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #444;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- 7. Video Section (YouTube Embed) --- */
+        .video-wrapper {
+            width: 100%;
+            max-width: 900px;
+            aspect-ratio: 16/9; /* 16:9 비율 유지 */
+            background: #000;
+            border: 2px solid var(--accent-purple);
+            box-shadow: 0 0 20px rgba(188, 19, 254, 0.4);
+            position: relative;
+            overflow: hidden; /* iframe이 넘치지 않도록 */
+        }
+        
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* --- 8. Netlify Contact Form --- */
+        .contact-form {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group input, 
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #333;
+            border-radius: 5px;
+            color: #fff;
+            font-family: var(--font-mono);
+            font-size: 1rem;
+            transition: 0.3s;
+            outline: none;
+        }
+
+        .submit-btn {
+            padding: 15px 30px;
+            background: transparent;
+            color: var(--accent-cyan);
+            border: 2px solid var(--accent-cyan);
+            font-family: var(--font-mono);
+            font-size: 1.1rem;
+            cursor: none;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover {
+            background: var(--accent-cyan);
+            color: #000;
+            box-shadow: 0 0 20px var(--accent-cyan);
+        }
+
+        /* --- 9. Footer --- */
+        footer {
+            padding: 50px 0;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        /* --- 10. Mobile Responsive --- */
+        @media (max-width: 768px) {
+            * {
+                cursor: auto !important;
+            }
+            #cursor {
+                display: none !important;
+            }
+            .hero h1 {
+                font-size: 3rem;
+            }
+            .hero p {
+                font-size: 1rem;
+                padding: 0 20px;
+            }
+            h2 {
+                font-size: 2rem;
+            }
+            section {
+                padding: 60px 0;
+                min-height: auto;
+            }
+            .contact-form {
+                padding: 20px;
+            }
+            .card {
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cursor"></div>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="container">
+        <section class="hero" id="home">
+            <div class="glitch-wrapper">
+                <h1>NEXUS</h1>
+            </div>
+            <p>&lt; AI GENERATED ART PORTFOLIO /&gt;</p>
+            <p>&lt; 황 승 준 /&gt;</p>
+            <p style="font-size: 0.9rem; color: #fff; margin-top: 50px; opacity: 0.7;">SCROLL TO EXPLORE</p>
+        </section>
+
+        <section id="characters">
+            <h2>AI Characters</h2>
+            <div class="gallery-grid">
+                <div class="card hover-target">
+                    <div class="card-img" style="border-bottom: 2px solid var(--accent-cyan);">
+                        <img src="img/1.png" alt="사이버펑크 캐릭터 1" style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;">
+                    </div>
+                    <h3>CYBER_V01</h3>
+                    <p>퓨처리스틱 사이버펑크 전사를 AI로 구현. 네온 조명과 기계적 디테일의 완벽한 조화.</p>
+                </div>
+                <div class="card hover-target">
+                    <div class="card-img" style="border-bottom: 2px solid var(--accent-purple);">
+                        <img src="img/2.png" alt="판타지 크리처" style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;">
+                    </div>
+                    <h3>MYTH_REBORN</h3>
+                    <p>고대 신화 속 크리처를 현대적인 해석으로 재창조. 딥러닝이 그려낸 상상력.</p>
+                </div>
+                <div class="card hover-target">
+                    <div class="card-img" style="border-bottom: 2px solid #fff;">
+                        <img src="img/3.png" alt="가상 아이돌" style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;">
+                    </div>
+                    <h3>VIRTUAL_IDOL</h3>
+                    <p>실제 존재하지 않는 가상의 아이돌 캐릭터. 완벽한 비율과 표정 연출.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="commercial">
+            <h2>AI Commercial</h2>
+            <div class="video-wrapper hover-target">
+                <iframe width="482" height="857" src="https://www.youtube.com/embed/3URdlBEUExA" title="코카콜라가 AI를 써서 만든 &#39;걸작&#39; 광고" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <p style="margin-top: 20px; font-family: var(--font-mono); color: #aaa; text-align: center;">
+                Project: "The Future of Drink" (AI Video Generation)
+            </p>
+        </section>
+
+        <section id="contact">
+            <h2>Contact Nexus</h2>
+            <form class="contact-form" name="contact" method="POST" data-netlify="true">
+                <input type="hidden" name="form-name" value="contact">
+                
+                <div class="form-group">
+                    <input type="text" name="name" placeholder="YOUR NAME" required class="hover-target">
+                </div>
+                <div class="form-group">
+                    <input type="email" name="email" placeholder="YOUR EMAIL" required class="hover-target">
+                </div>
+                <div class="form-group">
+                    <textarea name="message" rows="5" placeholder="MESSAGE FOR COLLABORATION..." required class="hover-target"></textarea>
+                </div>
+                <button type="submit" class="submit-btn hover-target">SEND TRANSMISSION</button>
+            </form>
+        </section>
+
+        <footer>
+            <p>DESIGNED & DEVELOPED BY YOUR NAME</p>
+            <p>COPYRIGHT © 2024 NEXUS EXHIBITION.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- 1. Custom Cursor Logic ---
+        const cursor = document.getElementById('cursor');
+        const hoverTargets = document.querySelectorAll('.hover-target');
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        if (!isMobile) {
+            document.addEventListener('mousemove', (e) => {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+            });
+            hoverTargets.forEach(target => {
+                target.addEventListener('mouseenter', () => cursor.classList.add('active'));
+                target.addEventListener('mouseleave', () => cursor.classList.remove('active'));
+            });
+        }
+
+        // --- 2. Scroll Animation ---
+        const sections = document.querySelectorAll('section');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+        sections.forEach(sec => observer.observe(sec));
+
+        // --- 3. 3D Tilt Effect (PC Only) ---
+        if (!isMobile) {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = (y - centerY) / 10;
+                    const rotateY = (centerX - x) / 10;
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+                });
+            });
+        }
+
+        // --- 4. Canvas Background ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initParticles();
+        }
+        window.addEventListener('resize', resize);
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(0, 243, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const particleCount = window.innerWidth < 768 ? 40 : 100;
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                for (let j = index + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 150) {
+                        ctx.strokeStyle = `rgba(0, 243, 255, ${1 - distance / 150})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animate);
+        }
+
+        resize();
+        animate();
+    </script>
+</body>
+</html>
