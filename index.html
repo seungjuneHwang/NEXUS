@@ -137,11 +137,7 @@
 
         .card-img {
             width: 100%;
-            /* ⬇️⬇️⬇️ 512 x 768 (2:3 비율)로 변경되었습니다 ⬇️⬇️⬇️ */
             aspect-ratio: 2 / 3; 
-            /* height: 250px; <-- 기존 고정 높이 제거 */
-            /* ⬆️⬆️⬆️ 512 x 768 (2:3 비율)로 변경되었습니다 ⬆️⬆️⬆️ */
-            
             background: #1a1a1a;
             border-radius: 10px;
             margin-bottom: 20px;
@@ -158,12 +154,12 @@
         .video-wrapper {
             width: 100%;
             max-width: 900px;
-            aspect-ratio: 16/9; /* 16:9 비율 유지 */
+            aspect-ratio: 16/9;
             background: #000;
             border: 2px solid var(--accent-purple);
             box-shadow: 0 0 20px rgba(188, 19, 254, 0.4);
             position: relative;
-            overflow: hidden; /* iframe이 넘치지 않도록 */
+            overflow: hidden;
         }
         
         .video-wrapper iframe {
@@ -318,7 +314,7 @@
 
         <section id="contact">
             <h2>Contact Nexus</h2>
-            <form class="contact-form" name="contact" method="POST" data-netlify="true">
+            <form class="contact-form" id="contact-form" name="contact" method="POST" data-netlify="true">
                 <input type="hidden" name="form-name" value="contact">
                 
                 <div class="form-group">
@@ -458,6 +454,34 @@
 
         resize();
         animate();
+
+        // --- 5. Netlify Form Submission (AJAX) ---
+        // 화면 전환 없이 폼을 제출하고 알림을 띄우는 코드
+        const contactForm = document.getElementById('contact-form');
+
+        if (contactForm) {
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault(); // 기본 폼 전송(화면 이동) 막기
+
+                const formData = new FormData(contactForm);
+                
+                // Fetch API를 사용하여 비동기 전송
+                fetch('/', {
+                    method: 'POST',
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams(formData).toString()
+                })
+                .then(() => {
+                    // 성공 메시지
+                    alert("TRANSMISSION SUCCESSFUL\n(메시지가 성공적으로 전송되었습니다.)");
+                    contactForm.reset(); // 입력창 초기화
+                })
+                .catch((error) => {
+                    // 실패 메시지
+                    alert("TRANSMISSION FAILED\n(전송 실패: " + error + ")");
+                });
+            });
+        }
     </script>
 </body>
 </html>
